@@ -27,6 +27,7 @@ public class AudioFeatureDatasetService {
              CSVParser parser = CSVFormat.DEFAULT.builder()
                      .setHeader()
                      .setSkipHeaderRecord(true)
+                     .setAllowMissingColumnNames(true)
                      .build()
                      .parse(reader)) {
 
