@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.apache.commons.csv.CSVRecord;
 
 import com.projects.audiovectorexplorer.model.Song;
 import com.projects.audiovectorexplorer.repository.SongRepository;
@@ -71,21 +70,14 @@ public class SpotifyPlaylistService {
             String trackId = (String) item.get("id");
 
             log.info("name: " + trackName + " id: " + trackId);
-            Optional<CSVRecord> audioFeatures = audioFeatureDatasetService.getFeaturesByTrackId(trackId);
+            Optional<AudioFeatures> audioFeatures = audioFeatureDatasetService.getFeaturesByTrackId(trackId);
 
             audioFeatures.ifPresentOrElse(
-                    record -> {
+                    matchedFeatures -> {
                         List<Map> artists = (List<Map>) item.get("artists");
                         String artist = (String) artists.get(0).get("name");
-                        String genre = record.get("track_genre");
-                        double[] features = new double[5];
-                        features[0] = Double.parseDouble(record.get("danceability"));
-                        features[1] = Double.parseDouble(record.get("energy"));
-                        features[2] = Double.parseDouble(record.get("acousticness"));
-                        features[3] = Double.parseDouble(record.get("valence"));
-                        features[4] = Double.parseDouble(record.get("tempo")) / 250;
 
-                        Song song = new Song(trackId, trackName, artist, genre, features);
+                        Song song = new Song(trackId, trackName, artist, matchedFeatures.genre(), matchedFeatures.features());
                         log.info("{}", song);
 
                         SongEntity songEntity = new SongEntity(song.id(), song.name(), song.artist(), song.genre(), song.features());

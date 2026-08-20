@@ -18,8 +18,12 @@ import java.util.Optional;
 public class AudioFeatureDatasetService {
 
     // Loaded once, at startup — 114k rows is small enough to hold in memory,
-    // no database needed for this step.
-    private final Map<String, CSVRecord> featuresByTrackId = new HashMap<>();
+    // no database needed for this step. Only the 6 fields actually used are
+    // extracted and kept; the other ~15 columns per row are discarded
+    // immediately rather than retained as full CSVRecords — matters under
+    // Render's free-tier 512MB memory limit, where holding onto every
+    // column for all 114k rows was enough to cause a real OutOfMemoryError.
+    private final Map<String, AudioFeatures> featuresByTrackId = new HashMap<>();
 
     public AudioFeatureDatasetService() {
         try (InputStream in = new ClassPathResource("data/spotify-tracks-dataset.csv").getInputStream();
@@ -32,20 +36,23 @@ public class AudioFeatureDatasetService {
                      .parse(reader)) {
 
             for (CSVRecord record : parser) {
-                featuresByTrackId.put(record.get("track_id"), record);
+                String trackId = record.get("track_id");
+                String genre = record.get("track_genre");
+                double[] features = new double[5];
+                features[0] = Double.parseDouble(record.get("danceability"));
+                features[1] = Double.parseDouble(record.get("energy"));
+                features[2] = Double.parseDouble(record.get("acousticness"));
+                features[3] = Double.parseDouble(record.get("valence"));
+                features[4] = Double.parseDouble(record.get("tempo")) / 250;
+
+                featuresByTrackId.put(trackId, new AudioFeatures(genre, features));
             }
         } catch (IOException e) {
             throw new RuntimeException("Failed to load audio feature dataset", e);
         }
     }
 
-    // TODO(you): write a method here — findFeatures(String trackId) — that
-    // looks trackId up in featuresByTrackId and returns whatever's there.
-    // Map.get(...) already returns null on a miss, which is exactly the
-    // "no vibe data yet" signal we'll need when we wire this in.
-
-
-    public Optional<CSVRecord> getFeaturesByTrackId(String trackId) {
+    public Optional<AudioFeatures> getFeaturesByTrackId(String trackId) {
         return Optional.ofNullable(featuresByTrackId.get(trackId));
     }
 }
