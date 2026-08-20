@@ -65,13 +65,18 @@ tradeoffs recorded so they don't need re-litigating later.
      administration, but piles on unrelated new concepts (Linux,
      networking, systemd) disproportionate to this project's learning
      goals.
-   - Explicitly rejected: Docker/Kubernetes as required infrastructure.
-     Docker is optional (Render builds directly from the repo without
-     one) and a reasonable future skill to pick up on its own. Kubernetes
+   - Explicitly rejected: Kubernetes as required infrastructure — it
      solves orchestration across many containers/machines under real
-     concurrent traffic — this is a single-user app with no such traffic,
-     so it would just be a large, disproportionate distraction from this
+     concurrent traffic; this is a single-user app with no such traffic,
+     so it would be a large, disproportionate distraction from this
      project's actual learning goals.
+   - **Correction (2026-08-20):** originally recorded Docker as optional
+     ("Render builds directly from the repo without one") — turns out
+     wrong. Render has no native Java/Maven runtime at all; Docker is
+     required for any Java deployment there, regardless of platform
+     choice. Still a proportionate addition, not a Kubernetes-style
+     detour: one small Dockerfile for one service, Render still handles
+     all actual hosting/scaling.
    - Confirmed reasoning: no server administration required, keeping focus
      on the concepts this project actually set out to teach.
    - Caveat: hosting free-tier terms shift over time — double-check
@@ -417,12 +422,19 @@ logic works, that will catch regressions later."
 8. **Live deployment** — Push app + Postgres to Render, wire up secrets via
    environment variables, get a public URL. *Deliverable:* open the app on
    a phone over cellular data, away from home wifi, and run a real search.
-   - [ ] Get the project into real git history and onto GitHub — first
-     actual commit(s) of the whole project (nothing has been committed
-     yet), plus a remote to deploy from. `.gitignore` already looks
-     reasonable (excludes `target/`, IDE files); the CSV and
-     `application.properties` are both fine to commit (no literal
-     secrets, env vars only).
+   - [x] Get the project into real git history and onto GitHub — first
+     actual commit(s) of the whole project (nothing had been committed
+     until now), plus a remote to deploy from. `.gitignore` already
+     looked reasonable (excludes `target/`, IDE files); the CSV and
+     `application.properties` were both fine to commit (no literal
+     secrets, env vars only) — confirmed with a full repo-wide grep for
+     leaked secrets before pushing, given this was the first time
+     anything touched a public remote. Repo:
+     https://github.com/tanyashiram/audio-vector-explorer (public).
+     Hit a real GitHub PAT scoping issue on first push attempt (token
+     lacked write permission — classic tokens need the `repo` scope,
+     fine-grained ones need Contents: Read+write and the repo explicitly
+     selected) — resolved by regenerating the token with correct scope.
    - [ ] Create a Render web service connected to the GitHub repo, confirm
      it builds successfully (not expected to boot cleanly yet — no DB or
      secrets configured there).
